@@ -32,12 +32,18 @@ export default async function handler(req, res) {
           if (!senderId) continue;
           if (event.message?.is_echo) continue; // хуудсаны өөрийн мессежийг алгасна
 
+          // Зөвхөн delivery/read receipt (мессеж ч, товч ч биш) → алгасна
+          if (!event.message && !event.postback) continue;
+
           // Товч (postback) эсвэл quick reply-ийн payload
-          const payload =
+          let payload =
             event.postback?.payload || event.message?.quick_reply?.payload || null;
           const text = event.message?.text || '';
 
-          if (!payload && !text) continue; // delivery/read receipt г.м.
+          // Текстгүй мессеж (👍 like, стикер, зураг) → нээлтийг эхлүүлнэ.
+          if (event.message && !text && !payload) payload = 'GET_STARTED';
+
+          if (!payload && !text) continue;
 
           try {
             await handleEvent(senderId, { text, payload });
